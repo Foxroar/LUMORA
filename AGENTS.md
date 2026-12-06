@@ -1,0 +1,2 @@
+# Codex instructions
+Read README.md, PRODUCT.md and RELEASE-CHECKLIST.md. Execute syntax and unit tests, then browser acceptance tests. Fix defects before expanding features. Refine dark teal/gold iPad-first interface. Preserve local-only operation and distinguish hypotheses from facts. No paid services, public deployment, cloud sync or external AI without explicit approval. Report actual results and unresolved defects.
