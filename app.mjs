@@ -28,10 +28,16 @@ function render(){
  for(const e of w.edges)$('relationships').append(element('p',names.get(e.from)+' → '+e.relation+' → '+names.get(e.to)+' ('+e.status+') '+e.explanation));
  for(const h of [...memory.history].reverse())$('history').append(element('li',new Date(h.at).toLocaleString()+' — '+h.reason));
  for(const n of [...w.nodes].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)))$('history').append(element('li',new Date(n.createdAt).toLocaleString()+' — '+n.title));
- const g=$('graph');g.replaceChildren();const points=new Map(w.nodes.map((n,i)=>[n.id,[200+145*Math.cos(i*2*Math.PI/w.nodes.length),200+145*Math.sin(i*2*Math.PI/w.nodes.length)]]));
- function shape(tag,attrs,label){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(label)el.textContent=label;g.append(el)}
- for(const e of w.edges){const [x1,y1]=points.get(e.from),[x2,y2]=points.get(e.to);shape('line',{x1,y1,x2,y2,stroke:'#a58e60'})}
- for(const n of w.nodes){const [cx,cy]=points.get(n.id);shape('circle',{cx,cy,r:18,fill:'#284b5a',stroke:'#d9c28d'});shape('text',{x:cx,y:cy+30,'text-anchor':'middle',fill:'#e8e3d7','font-size':10},n.title.slice(0,22))}
+ const g=$('graph');g.replaceChildren();
+ const ordered=[...w.nodes].sort((a,b)=>a.id.localeCompare(b.id));
+ const points=new Map(ordered.map((n,i)=>{const angle=i*2.399963229728653;const radius=ordered.length===1?0:145*Math.sqrt(i/Math.max(1,ordered.length-1));return [n.id,[200+radius*Math.cos(angle),200+radius*Math.sin(angle)]]}));
+ function shape(tag,attrs,label){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(label)el.textContent=label;g.append(el);return el}
+ shape('rect',{width:400,height:400,rx:18,fill:'#0b1721'});
+ if(!ordered.length)shape('text',{x:200,y:200,'text-anchor':'middle',fill:'#d9c28d','font-size':13},'Preserve a discovery to begin your mycelium.');
+ const connected=new Set([focus.value]);for(const e of w.edges){if(e.from===focus.value)connected.add(e.to);if(e.to===focus.value)connected.add(e.from)}
+ for(const e of w.edges){if(!points.has(e.from)||!points.has(e.to))continue;const [x1,y1]=points.get(e.from),[x2,y2]=points.get(e.to);const lit=e.from===focus.value||e.to===focus.value;const dx=x2-x1,dy=y2-y1;for(const bend of [-.18,.12,.28])shape('path',{d:'M '+x1+' '+y1+' Q '+((x1+x2)/2-dy*bend)+' '+((y1+y2)/2+dx*bend)+' '+x2+' '+y2,fill:'none',stroke:lit?'#f2d89b':'#9ab6a4','stroke-width':bend===.12?1.4:.5,opacity:lit?.85:.35,...(e.status==='hypothesis'?{'stroke-dasharray':'3 5'}:{})})}
+ for(const n of ordered){const [cx,cy]=points.get(n.id);const selected=n.id===focus.value,lit=connected.has(n.id);shape('circle',{cx,cy,r:selected?23:13,fill:'#d9c28d',opacity:lit?.16:.06});const dot=shape('circle',{cx,cy,r:selected?8:5,fill:lit?'#fff0b8':'#d9c28d',stroke:'#d9c28d',tabindex:0,role:'button','aria-label':'Explore '+n.title,'aria-pressed':String(selected),style:'cursor:pointer'});const choose=()=>{focus.value=n.id;render();focus.focus()};dot.addEventListener('click',choose);dot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});shape('text',{x:cx,y:cy+21,'text-anchor':'middle',fill:'#e8e3d7','font-size':10,'pointer-events':'none'},n.title.slice(0,22))}
+
 }
 $('capture').onsubmit=e=>{e.preventDefault();attempt(()=>{const f=Object.fromEntries(new FormData(e.target));const {sourceUrl,...rest}=f;save(addNode(w,{...rest,kind:sourceUrl?'reference':'note',tags:f.tags.split(',').map(t=>t.trim()).filter(Boolean),...(sourceUrl?{sourceUrl}:{})}),'Capture discovery');e.target.reset()})};
 $('link').onsubmit=e=>{e.preventDefault();attempt(()=>save(connect(w,Object.fromEntries(new FormData(e.target))),'Connect discoveries'))};
